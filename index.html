@@ -1,0 +1,2060 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GTD • Планировщик</title>
+  <meta name="description" content="Минималистичный GTD-планировщик. Захватывай задачи, обрабатывай их по системе и сохраняй фокус. Всё хранится в твоём браузере.">
+  <meta name="theme-color" content="#18181b">
+
+  <!-- Open Graph / Social -->
+  <meta property="og:title" content="GTD • Планировщик">
+  <meta property="og:description" content="Простой и красивый инструмент для ведения задач по методологии Getting Things Done.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://placehold.co/1200x630/18181b/a78bfa?text=GTD+Planner">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+    
+    :root {
+      --accent: 167 139 250;
+    }
+    
+    body {
+      font-family: 'Inter', system_ui, sans-serif;
+    }
+    
+    .font-display {
+      font-family: 'Space Grotesk', 'Inter', system_ui, sans-serif;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+    }
+
+    .task-card {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .task-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    }
+
+    .workflow-step {
+      animation: fadeInUp 0.3s ease forwards;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .big-input {
+      transition: all 0.2s cubic-bezier(0.4, 0.0, 0.2, 1);
+    }
+    
+    .big-input:focus {
+      box-shadow: 0 0 0 4px rgba(167, 139, 250, 0.15);
+      transform: scale(1.005);
+    }
+
+    .nav-item {
+      transition: all 0.1s ease;
+    }
+    
+    .nav-item:hover {
+      background-color: #27272a;
+    }
+    
+    .nav-item.active {
+      background-color: #27272a;
+      border-left: 3px solid #a78bfa;
+      color: #fff;
+    }
+
+    .gtd-card {
+      background: linear-gradient(145deg, #18181b, #27272a);
+    }
+
+    .section-header {
+      font-size: 1.75rem;
+      letter-spacing: -0.04em;
+      font-weight: 600;
+    }
+
+    .task-title {
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .modern-btn {
+      transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .modern-btn:active {
+      transform: scale(0.985);
+    }
+
+    .decision-btn {
+      transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .decision-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .modal {
+      animation: modalEnter 0.2s ease forwards;
+    }
+
+    @keyframes modalEnter {
+      from { opacity: 0; transform: scale(0.96) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .sidebar {
+      transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    .step-dot {
+      transition: all 0.2s ease;
+    }
+
+    .flowing-bg {
+      background-image: 
+        radial-gradient(circle at 25% 30%, rgba(167, 139, 250, 0.06) 0%, transparent 50%),
+        radial-gradient(circle at 75% 70%, rgba(52, 211, 153, 0.05) 0%, transparent 50%);
+    }
+
+    .empty-state {
+      background: linear-gradient(145deg, #18181b, #27272a);
+    }
+
+    .mini-stat {
+      transition: transform 0.2s ease;
+    }
+    
+    .mini-stat:hover {
+      transform: translateY(-1px);
+    }
+
+    .toast {
+      animation: toastIn 0.25s ease forwards;
+    }
+
+    .confetti {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      animation: confetti-fall 1.4s ease-out forwards;
+      z-index: 9999;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-200">
+  <!-- HEADER -->
+  <header class="border-b border-zinc-800 bg-zinc-950/90 backdrop-blur-lg sticky top-0 z-40">
+    <div class="max-w-screen-2xl mx-auto">
+      <div class="flex items-center justify-between px-6 h-16">
+        <div class="flex items-center gap-x-3">
+          <!-- Hamburger -->
+          <button onclick="toggleSidebar()" 
+                  class="w-10 h-10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-900 rounded-2xl transition-colors lg:hidden">
+            <i class="fa-solid fa-bars text-xl"></i>
+          </button>
+          
+          <!-- Logo -->
+          <div onclick="goHome()" class="flex items-center gap-x-3 cursor-pointer select-none group">
+            <div class="w-9 h-9 bg-violet-600 rounded-2xl flex items-center justify-center shadow-inner transition-transform group-active:scale-95">
+              <i class="fa-solid fa-infinity text-white text-2xl"></i>
+            </div>
+            <div>
+              <span class="font-display text-3xl font-semibold tracking-tighter">GTD</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-x-2">
+          <!-- Quick stats -->
+          <div class="hidden md:flex items-center gap-x-2 text-sm">
+            <div onclick="showList('inbox')" class="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 rounded-2xl flex items-center gap-x-2 cursor-pointer transition-colors">
+              <i class="fa-solid fa-inbox text-violet-400"></i>
+              <span id="header-inbox-count" class="font-mono font-medium text-violet-300">0</span>
+            </div>
+            <div onclick="showList('next')" class="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 rounded-2xl flex items-center gap-x-2 cursor-pointer transition-colors">
+              <i class="fa-solid fa-list-check text-emerald-400"></i>
+              <span id="header-next-count" class="font-mono font-medium text-emerald-300">0</span>
+            </div>
+          </div>
+
+          <!-- User / Menu -->
+          <div class="flex items-center gap-x-1.5 pl-3 border-l border-zinc-800">
+            <div class="text-right hidden sm:block">
+              <div class="text-sm font-medium">Сегодня</div>
+              <div id="today-date" class="text-[10px] text-zinc-500 font-mono"></div>
+            </div>
+            <div class="w-8 h-8 bg-zinc-800 rounded-2xl flex items-center justify-center ring-1 ring-zinc-700">
+              <i class="fa-solid fa-user text-zinc-400 text-sm"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="max-w-screen-2xl mx-auto flex">
+    <!-- SIDEBAR -->
+    <aside id="sidebar" 
+           class="w-72 border-r border-zinc-800 bg-zinc-950 h-[calc(100vh-4rem)] overflow-y-auto hidden lg:block sidebar">
+      <div class="p-5">
+        <!-- New task quick button -->
+        <button onclick="focusCaptureInput()"
+                class="w-full flex items-center justify-center gap-x-2 bg-violet-600 hover:bg-violet-500 active:bg-violet-700 transition-colors text-white font-semibold py-3 rounded-3xl mb-6 shadow-lg shadow-violet-950/50">
+          <i class="fa-solid fa-plus"></i>
+          <span>Новая задача</span>
+        </button>
+
+        <div class="space-y-1 text-sm">
+          <div onclick="showList('inbox')" class="nav-item active flex items-center gap-x-3 px-4 py-3 rounded-3xl cursor-pointer" data-list="inbox">
+            <i class="fa-solid fa-inbox w-5 text-violet-400"></i>
+            <span class="flex-1 font-medium">Входящие</span>
+            <span id="count-inbox" class="font-mono text-xs px-2.5 py-px bg-zinc-800 rounded-full min-w-[22px] text-center">0</span>
+          </div>
+
+          <div onclick="showList('next')" class="nav-item flex items-center gap-x-3 px-4 py-3 rounded-3xl cursor-pointer" data-list="next">
+            <i class="fa-solid fa-list-check w-5 text-emerald-400"></i>
+            <span class="flex-1 font-medium">Следующие действия</span>
+            <span id="count-next" class="font-mono text-xs px-2.5 py-px bg-zinc-800 rounded-full min-w-[22px] text-center">0</span>
+          </div>
+
+          <div onclick="showList('projects')" class="nav-item flex items-center gap-x-3 px-4 py-3 rounded-3xl cursor-pointer" data-list="projects">
+            <i class="fa-solid fa-folder w-5 text-amber-400"></i>
+            <span class="flex-1 font-medium">Проекты</span>
+            <span id="count-projects" class="font-mono text-xs px-2.5 py-px bg-zinc-800 rounded-full min-w-[22px] text-center">0</span>
+          </div>
+
+          <div class="pt-2"></div>
+
+          <div onclick="showList('calendar')" class="nav-item flex items-center gap-x-3 px-4 py-3 rounded-3xl cursor-pointer" data-list="calendar">
+            <i class="fa-solid fa-calendar w-5 text-sky-400"></i>
+            <span class="flex-1 font-medium">Календарь</span>
+            <span id="count-calendar" class="font-mono text-xs px-2.5 py-px bg-zinc-800 rounded-full min-w-[22px] text-center">0</span>
+          </div>
+
+          <div onclick="showList('someday')" class="nav-item flex items-center gap-x-3 px-4 py-3 rounded-3xl cursor-pointer" data-list="someday">
+            <i class="fa-solid fa-clock w-5 text-slate-400"></i>
+            <span class="flex-1 font-medium">Когда-нибудь</span>
+            <span id="count-someday" class="font-mono text-xs px-2.5 py-px bg-zinc-800 rounded-full min-w-[22px] text-center">0</span>
+          </div>
+
+          <div onclick="showList('waiting')" class="nav-item flex items-center gap-x-3 px-4 py-3 rounded-3xl cursor-pointer" data-list="waiting">
+            <i class="fa-solid fa-user-clock w-5 text-orange-400"></i>
+            <span class="flex-1 font-medium">Ожидание</span>
+            <span id="count-waiting" class="font-mono text-xs px-2.5 py-px bg-zinc-800 rounded-full min-w-[22px] text-center">0</span>
+          </div>
+
+          <div class="pt-2"></div>
+
+          <div onclick="showList('notes')" class="nav-item flex items-center gap-x-3 px-4 py-3 rounded-3xl cursor-pointer" data-list="notes">
+            <i class="fa-solid fa-sticky-note w-5 text-teal-400"></i>
+            <span class="flex-1 font-medium">Заметки</span>
+            <span id="count-notes" class="font-mono text-xs px-2.5 py-px bg-zinc-800 rounded-full min-w-[22px] text-center">0</span>
+          </div>
+
+          <div onclick="showList('trash')" class="nav-item flex items-center gap-x-3 px-4 py-3 rounded-3xl cursor-pointer" data-list="trash">
+            <i class="fa-solid fa-trash w-5 text-red-400"></i>
+            <span class="flex-1 font-medium">Мусор</span>
+            <span id="count-trash" class="font-mono text-xs px-2.5 py-px bg-zinc-800 rounded-full min-w-[22px] text-center">0</span>
+          </div>
+        </div>
+
+        <div class="my-6 border-t border-zinc-800"></div>
+
+        <!-- Done -->
+        <div onclick="showList('done')" class="nav-item flex items-center gap-x-3 px-4 py-3 rounded-3xl cursor-pointer" data-list="done">
+          <i class="fa-solid fa-check-double w-5 text-green-400"></i>
+          <span class="flex-1 font-medium">Выполненные</span>
+          <span id="count-done" class="font-mono text-xs px-2.5 py-px bg-zinc-800 rounded-full min-w-[22px] text-center">0</span>
+        </div>
+
+        <div class="mt-8 px-4">
+          <div class="text-[10px] uppercase tracking-widest text-zinc-500 mb-2 px-1">Поток сегодня</div>
+          <div class="flex items-baseline gap-x-2">
+            <div id="today-done" class="text-4xl font-semibold font-display text-emerald-400">0</div>
+            <div class="text-emerald-500/70 text-sm">задач<br>выполнено</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 min-h-[calc(100vh-4rem)] px-6 py-8 max-w-[1100px]">
+      
+      <!-- CAPTURE VIEW -->
+      <div id="capture-view">
+        <div class="max-w-[640px] mx-auto pt-6 pb-10">
+          <!-- Hero -->
+          <div class="text-center mb-8">
+            <div class="inline-flex items-center gap-x-2 px-4 py-1 bg-zinc-900 rounded-3xl text-sm mb-4 border border-zinc-800">
+              <div class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
+              <span class="text-emerald-300 font-medium">Всё под контролем</span>
+            </div>
+            <h1 onclick="goHome()" class="font-display text-6xl tracking-tighter font-semibold mb-3 cursor-pointer select-none">Что нужно сделать?</h1>
+            <p class="text-xl text-zinc-400">Минималистичный GTD-планировщик</p>
+          </div>
+
+          <!-- THE BIG INPUT -->
+          <div class="relative group">
+            <div class="absolute -inset-1 bg-gradient-to-r from-violet-500/20 to-emerald-500/10 rounded-[2.75rem] blur-xl group-hover:blur-2xl transition-all duration-500"></div>
+            <div class="relative">
+              <input id="quick-input" 
+                     type="text" 
+                     class="big-input w-full bg-zinc-900 border border-zinc-700 focus:border-violet-400 text-2xl placeholder:text-zinc-500 py-7 px-8 rounded-[2.25rem] outline-none shadow-2xl"
+                     placeholder="Что нужно сделать?"
+                     onkeydown="if (event.key === 'Enter') startWorkflowFromInput()">
+              <div class="absolute right-7 top-1/2 -translate-y-1/2 flex items-center gap-x-2 text-xs">
+                <div class="px-3 py-1 bg-zinc-800 rounded-2xl text-zinc-400 font-medium hidden sm:block">Enter</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-center mt-4">
+            <button onclick="quickAddToInbox()" 
+                    class="flex items-center gap-x-2 text-sm px-5 py-2 text-violet-300 hover:text-violet-200 transition-colors">
+              <i class="fa-solid fa-inbox"></i>
+              <span>Добавить во входящие без обработки</span>
+            </button>
+          </div>
+
+          <!-- Subtle credit -->
+          <div class="mt-12 text-center">
+            <span class="text-[10px] text-zinc-500/60 tracking-[1px]">crafted by qweblum</span>
+          </div>
+        </div>
+
+        <!-- Mini dashboard stats -->
+        <div class="max-w-[720px] mx-auto">
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div onclick="showList('inbox')" class="mini-stat cursor-pointer bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-3xl p-4 flex items-center gap-4">
+              <div class="w-11 h-11 flex-shrink-0 bg-violet-900/70 rounded-2xl flex items-center justify-center">
+                <i class="fa-solid fa-inbox text-violet-400 text-xl"></i>
+              </div>
+              <div>
+                <div id="stat-inbox" class="text-3xl font-semibold font-display">0</div>
+                <div class="text-xs text-zinc-500 -mt-0.5">Входящие</div>
+              </div>
+            </div>
+            <div onclick="showList('next')" class="mini-stat cursor-pointer bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-3xl p-4 flex items-center gap-4">
+              <div class="w-11 h-11 flex-shrink-0 bg-emerald-900/70 rounded-2xl flex items-center justify-center">
+                <i class="fa-solid fa-bolt text-emerald-400 text-xl"></i>
+              </div>
+              <div>
+                <div id="stat-next" class="text-3xl font-semibold font-display">0</div>
+                <div class="text-xs text-zinc-500 -mt-0.5">К действию</div>
+              </div>
+            </div>
+            <div onclick="showList('projects')" class="mini-stat cursor-pointer bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-3xl p-4 flex items-center gap-4">
+              <div class="w-11 h-11 flex-shrink-0 bg-amber-900/70 rounded-2xl flex items-center justify-center">
+                <i class="fa-solid fa-folder-open text-amber-400 text-xl"></i>
+              </div>
+              <div>
+                <div id="stat-projects" class="text-3xl font-semibold font-display">0</div>
+                <div class="text-xs text-zinc-500 -mt-0.5">Проекты</div>
+              </div>
+            </div>
+            <div onclick="showList('done')" class="mini-stat cursor-pointer bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-3xl p-4 flex items-center gap-4">
+              <div class="w-11 h-11 flex-shrink-0 bg-green-900/70 rounded-2xl flex items-center justify-center">
+                <i class="fa-solid fa-check text-green-400 text-xl"></i>
+              </div>
+              <div>
+                <div id="stat-done-today" class="text-3xl font-semibold font-display">0</div>
+                <div class="text-xs text-zinc-500 -mt-0.5">Выполнено сегодня</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LIST VIEW -->
+      <div id="list-view" class="hidden max-w-[860px] mx-auto">
+        <div class="flex items-end justify-between mb-5 px-1">
+          <div>
+            <div class="flex items-center gap-x-3">
+              <i id="list-icon" class="fa-solid fa-inbox text-3xl text-violet-400"></i>
+              <div>
+                <h2 id="list-title" class="section-header"></h2>
+                <p id="list-subtitle" class="text-sm text-zinc-400"></p>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-x-2">
+            <div class="relative w-64">
+              <input id="list-search" type="text" placeholder="Поиск по задачам..." 
+                     oninput="filterTasks()"
+                     class="w-full bg-zinc-900 border border-zinc-700 text-sm focus:border-zinc-500 outline-none pl-9 py-2.5 rounded-2xl">
+              <i class="fa-solid fa-search absolute left-4 top-3 text-zinc-500"></i>
+            </div>
+            
+            <!-- Context actions -->
+            <div id="list-actions" class="flex items-center gap-x-2"></div>
+          </div>
+        </div>
+
+        <!-- Tasks container -->
+        <div id="tasks-container" class="space-y-3 pb-12"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- WORKFLOW MODAL -->
+  <div id="workflow-modal" onclick="if (event.target.id === 'workflow-modal') closeWorkflow(true)" 
+       class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div onclick="event.stopImmediatePropagation()" 
+         class="bg-zinc-900 border border-zinc-700 w-full max-w-[620px] rounded-3xl shadow-2xl overflow-hidden modal">
+      
+      <!-- Workflow header -->
+      <div class="px-7 pt-6 pb-4 bg-zinc-950/60 border-b border-zinc-800 flex items-center justify-between">
+        <div class="flex items-center gap-x-3">
+          <div class="px-3 py-1 bg-zinc-800 rounded-2xl text-xs font-medium flex items-center gap-x-2">
+            <span id="workflow-step-indicator">ШАГ 1 ИЗ 6</span>
+          </div>
+          <div class="text-sm text-zinc-400">Обработка задачи</div>
+        </div>
+        <button onclick="closeWorkflow(true)" class="text-zinc-400 hover:text-white w-9 h-9 flex items-center justify-center rounded-2xl hover:bg-zinc-800">
+          <i class="fa-solid fa-times text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Task title reminder -->
+      <div class="px-7 py-4 border-b border-zinc-800 bg-zinc-950/40">
+        <div class="text-xs text-zinc-400 mb-1">ЗАДАЧА</div>
+        <div id="workflow-task-title" class="font-semibold text-xl leading-tight"></div>
+      </div>
+
+      <!-- Progress bar -->
+      <div class="px-7 pt-4">
+        <div class="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+          <div id="workflow-progress" class="h-1.5 bg-gradient-to-r from-violet-400 to-emerald-400 transition-all" style="width: 16%"></div>
+        </div>
+      </div>
+
+      <!-- Dynamic content -->
+      <div id="workflow-body" class="px-7 py-8 min-h-[280px]">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Footer nav -->
+      <div class="px-7 py-4 bg-zinc-950/60 border-t border-zinc-800 flex items-center justify-between">
+        <button onclick="workflowGoBack()" id="workflow-back-btn"
+                class="px-5 py-2 text-sm font-medium text-zinc-300 hover:text-white flex items-center gap-x-2 disabled:opacity-30">
+          <i class="fa-solid fa-arrow-left"></i>
+          <span>Назад</span>
+        </button>
+        <div class="text-xs text-zinc-500">Esc — отменить</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TASK DETAIL MODAL -->
+  <div id="detail-modal" onclick="if (event.target.id === 'detail-modal') closeDetailModal()" 
+       class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div onclick="event.stopImmediatePropagation()" 
+         class="bg-zinc-900 border border-zinc-700 w-full max-w-[560px] rounded-3xl shadow-2xl overflow-hidden modal">
+      
+      <div class="px-6 pt-5 pb-4 flex items-center justify-between border-b border-zinc-800">
+        <div class="font-semibold text-lg">Детали задачи</div>
+        <button onclick="closeDetailModal()" class="text-zinc-400 hover:text-white w-9 h-9 flex items-center justify-center">
+          <i class="fa-solid fa-times"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <!-- Title -->
+        <div>
+          <label class="text-xs text-zinc-400 block mb-1.5 px-1">НАЗВАНИЕ</label>
+          <input id="detail-title" type="text" class="w-full bg-zinc-950 border border-zinc-700 focus:border-violet-400 rounded-2xl px-4 py-3 text-lg outline-none">
+        </div>
+
+        <!-- Clarification -->
+        <div>
+          <label class="text-xs text-zinc-400 block mb-1.5 px-1">УТОЧНЕНИЕ / ЖЕЛАЕМЫЙ РЕЗУЛЬТАТ</label>
+          <textarea id="detail-clarification" rows="3" 
+                    class="w-full bg-zinc-950 border border-zinc-700 focus:border-violet-400 rounded-3xl px-4 py-3 text-sm resize-y outline-none"></textarea>
+        </div>
+
+        <!-- Extra fields row -->
+        <div id="detail-extra-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+
+        <!-- Meta -->
+        <div class="flex items-center justify-between text-xs border-t border-zinc-800 pt-4">
+          <div>
+            <span class="text-zinc-400">Создана:</span> 
+            <span id="detail-created" class="font-medium text-zinc-300"></span>
+          </div>
+          <div id="detail-list-badge" class="px-3 py-1 text-xs font-medium rounded-2xl bg-zinc-800"></div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="px-6 py-5 bg-zinc-950/70 border-t border-zinc-800 flex flex-wrap gap-2">
+        <button onclick="completeFromDetail()" 
+                class="flex-1 sm:flex-none px-5 py-3 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 transition-colors rounded-2xl text-sm font-semibold flex items-center justify-center gap-x-2">
+          <i class="fa-solid fa-check"></i>
+          <span>Выполнить</span>
+        </button>
+        
+        <button onclick="moveFromDetail()" 
+                class="flex-1 sm:flex-none px-5 py-3 bg-zinc-800 hover:bg-zinc-700 transition-colors rounded-2xl text-sm font-medium flex items-center justify-center gap-x-2">
+          <i class="fa-solid fa-exchange-alt"></i>
+          <span>Переместить</span>
+        </button>
+
+        <button onclick="deleteFromDetail()" 
+                class="flex-1 sm:flex-none px-5 py-3 bg-red-900/60 hover:bg-red-900 transition-colors text-red-300 rounded-2xl text-sm font-medium flex items-center justify-center gap-x-2">
+          <i class="fa-solid fa-trash"></i>
+          <span>В корзину</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-y-2"></div>
+
+  <!-- Subtle global footer -->
+  <footer class="border-t border-zinc-800 py-2.5 text-center text-[10px]">
+    <div class="max-w-screen-2xl mx-auto px-6 text-zinc-500/60">
+      GTD Planner <span class="mx-1.5 opacity-40">·</span> crafted by <span class="font-medium text-zinc-400/80">qweblum</span>
+    </div>
+  </footer>
+
+  <script>
+    // ==================== STATE ====================
+    let tasks = []
+    let currentList = null
+    let currentFilter = ''
+    let currentDetailId = null
+    
+    let originalWorkflowModalHTML = null
+    
+    // Workflow state
+    let workflow = {
+      active: false,
+      step: 0,
+      data: {
+        title: '',
+        clarification: '',
+        scheduledFor: null,
+        waitingFor: null
+      },
+      sourceTaskId: null
+    }
+
+    const LISTS = {
+      inbox:     { label: 'Входящие',          icon: 'fa-inbox',       color: 'violet' },
+      next:      { label: 'Следующие действия', icon: 'fa-list-check',  color: 'emerald' },
+      projects:  { label: 'Проекты',           icon: 'fa-folder',      color: 'amber' },
+      calendar:  { label: 'Календарь',         icon: 'fa-calendar',    color: 'sky' },
+      someday:   { label: 'Когда-нибудь',      icon: 'fa-clock',       color: 'slate' },
+      waiting:   { label: 'Ожидание',          icon: 'fa-user-clock',  color: 'orange' },
+      notes:     { label: 'Заметки',           icon: 'fa-sticky-note', color: 'teal' },
+      trash:     { label: 'Мусор',             icon: 'fa-trash',       color: 'red' },
+      done:      { label: 'Выполненные',       icon: 'fa-check-double',color: 'green' }
+    }
+
+    // ==================== UTILS ====================
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
+    }
+
+    function saveTasks() {
+      localStorage.setItem('gtd_tasks', JSON.stringify(tasks))
+    }
+
+    function loadTasks() {
+      const saved = localStorage.getItem('gtd_tasks')
+      if (saved) {
+        tasks = JSON.parse(saved)
+      } else {
+        // Seed beautiful demo data on first visit
+        seedDemoData()
+      }
+    }
+
+    function seedDemoData() {
+      const now = Date.now()
+      tasks = [
+        {
+          id: generateId(),
+          title: 'Купить продукты на неделю',
+          clarification: 'Молоко, овощи, курица, крупы. Зайти в Магнит после работы.',
+          list: 'next',
+          createdAt: now - 1000 * 60 * 60 * 4,
+          completedAt: null,
+          scheduledFor: null,
+          waitingFor: null
+        },
+        {
+          id: generateId(),
+          title: 'Подготовить презентацию для команды',
+          clarification: 'Тема: итоги Q4. 12 слайдов. Нужно собрать цифры у финансов.',
+          list: 'projects',
+          createdAt: now - 1000 * 60 * 60 * 26,
+          completedAt: null,
+          scheduledFor: null,
+          waitingFor: null
+        },
+        {
+          id: generateId(),
+          title: 'Позвонить в налоговую по вычету',
+          clarification: 'Уточнить какие документы нужны за 2023 год',
+          list: 'waiting',
+          createdAt: now - 1000 * 60 * 60 * 9,
+          completedAt: null,
+          scheduledFor: null,
+          waitingFor: 'Налоговая инспекция'
+        },
+        {
+          id: generateId(),
+          title: 'День рождения Анны',
+          clarification: 'Подарок + цветы. Забронировать ресторан на вечер.',
+          list: 'calendar',
+          createdAt: now - 1000 * 60 * 60 * 50,
+          completedAt: null,
+          scheduledFor: '2025-03-12',
+          waitingFor: null
+        },
+        {
+          id: generateId(),
+          title: 'Идея: приложение для учёта привычек',
+          clarification: 'Можно сделать на базе существующего фреймворка. Обсудить с Сашей.',
+          list: 'notes',
+          createdAt: now - 1000 * 60 * 60 * 71,
+          completedAt: null,
+          scheduledFor: null,
+          waitingFor: null
+        },
+        {
+          id: generateId(),
+          title: 'Обновить резюме',
+          clarification: 'Добавить проект "GTD Planner" и последние достижения.',
+          list: 'someday',
+          createdAt: now - 1000 * 60 * 60 * 120,
+          completedAt: null,
+          scheduledFor: null,
+          waitingFor: null
+        }
+      ]
+      saveTasks()
+    }
+
+    function formatDate(ts) {
+      const d = new Date(ts)
+      return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
+    }
+
+    function formatFullDate(ts) {
+      const d = new Date(ts)
+      return d.toLocaleDateString('ru-RU', { 
+        day: 'numeric', month: 'long', year: 'numeric', 
+        hour: '2-digit', minute: '2-digit' 
+      })
+    }
+
+    function isToday(ts) {
+      const date = new Date(ts)
+      const today = new Date()
+      return date.getDate() === today.getDate() &&
+             date.getMonth() === today.getMonth() &&
+             date.getFullYear() === today.getFullYear()
+    }
+
+    // ==================== SIDEBAR & COUNTS ====================
+    function updateCounts() {
+      const counts = {}
+      Object.keys(LISTS).forEach(key => counts[key] = 0)
+
+      const todayDone = tasks.filter(t => t.completedAt && isToday(t.completedAt)).length
+
+      tasks.forEach(t => {
+        if (!t.list || !counts.hasOwnProperty(t.list)) return
+
+        if (t.list === 'done' || t.completedAt) {
+          counts['done'] = (counts['done'] || 0) + 1
+        } else {
+          counts[t.list] = (counts[t.list] || 0) + 1
+        }
+      })
+
+      // Update sidebar badges
+      Object.keys(counts).forEach(list => {
+        const el = document.getElementById(`count-${list}`)
+        if (el) el.textContent = counts[list] || 0
+      })
+
+      // Header quick counts
+      const inboxEl = document.getElementById('header-inbox-count')
+      const nextEl = document.getElementById('header-next-count')
+      if (inboxEl) inboxEl.textContent = counts.inbox || 0
+      if (nextEl) nextEl.textContent = counts.next || 0
+
+      // Mini dashboard
+      const statInbox = document.getElementById('stat-inbox')
+      const statNext = document.getElementById('stat-next')
+      const statProjects = document.getElementById('stat-projects')
+      const statDoneToday = document.getElementById('stat-done-today')
+      const todayDoneEl = document.getElementById('today-done')
+
+      if (statInbox) statInbox.textContent = counts.inbox || 0
+      if (statNext) statNext.textContent = counts.next || 0
+      if (statProjects) statProjects.textContent = counts.projects || 0
+      if (statDoneToday) statDoneToday.textContent = todayDone
+      if (todayDoneEl) todayDoneEl.textContent = todayDone
+    }
+
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar')
+      if (sidebar.classList.contains('hidden')) {
+        sidebar.classList.remove('hidden')
+        sidebar.classList.add('fixed', 'top-16', 'left-0', 'h-[calc(100vh-4rem)]', 'z-50', 'shadow-2xl')
+      } else {
+        sidebar.classList.add('hidden')
+        sidebar.classList.remove('fixed', 'top-16', 'left-0', 'h-[calc(100vh-4rem)]', 'z-50', 'shadow-2xl')
+      }
+    }
+
+    // ==================== RENDERING LISTS ====================
+    function showList(listId) {
+      // Close mobile sidebar if open
+      const sidebar = document.getElementById('sidebar')
+      if (sidebar.classList.contains('fixed')) {
+        sidebar.classList.add('hidden')
+        sidebar.classList.remove('fixed', 'top-16', 'left-0', 'h-[calc(100vh-4rem)]', 'z-50', 'shadow-2xl')
+      }
+
+      currentList = listId
+      currentFilter = ''
+      document.getElementById('list-search').value = ''
+
+      // Hide capture, show list
+      document.getElementById('capture-view').classList.add('hidden')
+      const listView = document.getElementById('list-view')
+      listView.classList.remove('hidden')
+
+      // Update header
+      const config = LISTS[listId]
+      document.getElementById('list-title').innerHTML = config.label
+      document.getElementById('list-icon').className = `fa-solid ${config.icon} text-3xl text-${config.color}-400`
+
+      let subtitle = ''
+      if (listId === 'inbox') subtitle = 'Новые задачи, которые ещё не обработаны'
+      else if (listId === 'next') subtitle = 'Конкретные действия, которые можно выполнить прямо сейчас'
+      else if (listId === 'projects') subtitle = 'Многошаговые цели с желаемым результатом'
+      else if (listId === 'calendar') subtitle = 'Задачи с конкретной датой'
+      else if (listId === 'someday') subtitle = 'Идеи и задачи на будущее'
+      else if (listId === 'waiting') subtitle = 'Дела, по которым вы ждёте ответа или действий других'
+      else if (listId === 'notes') subtitle = 'Справочная информация и идеи'
+      else if (listId === 'trash') subtitle = 'Удалённые задачи (можно восстановить)'
+      else if (listId === 'done') subtitle = 'Всё, что вы уже завершили'
+
+      document.getElementById('list-subtitle').textContent = subtitle
+
+      // Context actions
+      renderListActions(listId)
+
+      // Render tasks
+      renderTasks()
+      
+      // Highlight active nav
+      document.querySelectorAll('.nav-item').forEach(el => {
+        el.classList.remove('active')
+        if (el.dataset.list === listId) el.classList.add('active')
+      })
+    }
+
+    function renderListActions(listId) {
+      const container = document.getElementById('list-actions')
+      container.innerHTML = ''
+
+      if (listId === 'trash') {
+        const btn = document.createElement('button')
+        btn.className = 'px-4 py-2 text-sm bg-red-900/50 hover:bg-red-900 text-red-300 rounded-2xl flex items-center gap-x-2 transition-colors'
+        btn.innerHTML = `<i class="fa-solid fa-trash-alt"></i><span>Очистить корзину</span>`
+        btn.onclick = emptyTrash
+        container.appendChild(btn)
+      }
+      
+      if (listId === 'done') {
+        const btn = document.createElement('button')
+        btn.className = 'px-4 py-2 text-sm bg-zinc-800 hover:bg-zinc-700 rounded-2xl flex items-center gap-x-2 transition-colors'
+        btn.innerHTML = `<i class="fa-solid fa-broom"></i><span>Очистить выполненные</span>`
+        btn.onclick = clearDone
+        container.appendChild(btn)
+      }
+
+      if (listId !== 'trash' && listId !== 'done') {
+        const btn = document.createElement('button')
+        btn.className = 'px-4 py-2 text-sm bg-zinc-800 hover:bg-zinc-700 rounded-2xl flex items-center gap-x-2 transition-colors'
+        btn.innerHTML = `<i class="fa-solid fa-plus"></i><span>Добавить</span>`
+        btn.onclick = () => {
+          document.getElementById('list-view').classList.add('hidden')
+          document.getElementById('capture-view').classList.remove('hidden')
+          focusCaptureInput()
+        }
+        container.appendChild(btn)
+      }
+    }
+
+    function filterTasks() {
+      currentFilter = document.getElementById('list-search').value.toLowerCase().trim()
+      renderTasks()
+    }
+
+    function renderTasks() {
+      const container = document.getElementById('tasks-container')
+      container.innerHTML = ''
+
+      let filtered
+
+      // Done list shows *all* completed tasks regardless of their previous bucket
+      if (currentList === 'done') {
+        filtered = tasks.filter(t => t.completedAt)
+      } else {
+        filtered = tasks.filter(t => t.list === currentList && !t.completedAt)
+      }
+      
+      // Search filter
+      if (currentFilter) {
+        filtered = filtered.filter(t => 
+          t.title.toLowerCase().includes(currentFilter) || 
+          (t.clarification && t.clarification.toLowerCase().includes(currentFilter))
+        )
+      }
+
+      // Sort newest first (completed sorted by completed date)
+      filtered.sort((a, b) => {
+        if (currentList === 'done') {
+          return (b.completedAt || 0) - (a.completedAt || 0)
+        }
+        return (b.createdAt || 0) - (a.createdAt || 0)
+      })
+
+      if (filtered.length === 0) {
+        const empty = document.createElement('div')
+        empty.className = 'empty-state border border-zinc-800 rounded-3xl p-12 text-center'
+        empty.innerHTML = `
+          <div class="mx-auto w-16 h-16 bg-zinc-800 rounded-full flex items-center justify-center mb-4">
+            <i class="fa-solid ${LISTS[currentList].icon} text-3xl text-zinc-500"></i>
+          </div>
+          <div class="text-xl font-medium mb-1">Здесь пока пусто</div>
+          <div class="text-zinc-400 max-w-xs mx-auto">Отличная возможность сосредоточиться на том, что действительно важно.</div>
+        `
+        container.appendChild(empty)
+        return
+      }
+
+      filtered.forEach(task => {
+        const card = createTaskCard(task)
+        container.appendChild(card)
+      })
+    }
+
+    function createTaskCard(task) {
+      const div = document.createElement('div')
+      div.className = `task-card group bg-zinc-900 border border-zinc-700 hover:border-zinc-500 rounded-3xl px-5 py-4 cursor-pointer flex gap-4 ${task.completedAt ? 'opacity-70' : ''}`
+
+      let extraBadge = ''
+      if (task.list === 'calendar' && task.scheduledFor) {
+        const date = new Date(task.scheduledFor).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
+        extraBadge = `<span class="ml-2 text-xs px-2.5 py-px bg-sky-900/60 text-sky-300 rounded-xl">📅 ${date}</span>`
+      }
+      if (task.list === 'waiting' && task.waitingFor) {
+        extraBadge = `<span class="ml-2 text-xs px-2.5 py-px bg-orange-900/60 text-orange-300 rounded-xl">⏳ ${task.waitingFor}</span>`
+      }
+
+      const isDone = !!task.completedAt
+
+      div.innerHTML = `
+        <div class="flex-1 min-w-0 pt-0.5" onclick="openTaskDetail('${task.id}')">
+          <div class="flex items-start gap-x-3">
+            <div onclick="event.stopImmediatePropagation(); toggleComplete('${task.id}', event)" 
+                 class="mt-0.5 w-6 h-6 flex-shrink-0 rounded-2xl border flex items-center justify-center cursor-pointer transition-all ${isDone ? 'bg-emerald-500 border-emerald-600' : 'border-zinc-500 group-hover:border-emerald-400'}">
+              ${isDone ? '<i class="fa-solid fa-check text-white text-sm"></i>' : ''}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="task-title text-[15.5px] leading-tight ${isDone ? 'line-through text-zinc-400' : ''}">${task.title}</div>
+              ${task.clarification ? `<div class="text-sm text-zinc-400 mt-1.5 line-clamp-2 pr-2">${task.clarification}</div>` : ''}
+              <div class="flex items-center gap-x-2 mt-3">
+                <span class="text-[11px] text-zinc-500 font-mono">${formatDate(task.createdAt)}</span>
+                ${extraBadge}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-end justify-between gap-y-1 opacity-70 group-hover:opacity-100 transition-opacity">
+          <div class="flex items-center gap-x-1">
+            ${task.list === 'inbox' ? `
+              <button onclick="event.stopImmediatePropagation(); processInboxTask('${task.id}', event)" 
+                      class="text-violet-400 hover:text-white hover:bg-violet-900/60 px-3 py-1 rounded-2xl text-xs font-medium flex items-center gap-x-1 transition-colors">
+                <i class="fa-solid fa-play text-[10px]"></i>
+                <span>Обработать</span>
+              </button>
+            ` : `
+              <button onclick="event.stopImmediatePropagation(); moveTaskQuick('${task.id}', event)" 
+                      class="text-zinc-400 hover:text-white hover:bg-zinc-800 w-8 h-8 flex items-center justify-center rounded-2xl text-sm transition-colors">
+                <i class="fa-solid fa-exchange-alt"></i>
+              </button>
+            `}
+            <button onclick="event.stopImmediatePropagation(); deleteTask('${task.id}', event)" 
+                    class="text-zinc-400 hover:text-red-400 hover:bg-zinc-800 w-8 h-8 flex items-center justify-center rounded-2xl text-sm transition-colors">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        </div>
+      `
+
+      return div
+    }
+
+    // ==================== TASK OPERATIONS ====================
+    function addTask(taskData) {
+      const task = {
+        id: generateId(),
+        title: taskData.title || 'Без названия',
+        clarification: taskData.clarification || '',
+        list: taskData.list || 'inbox',
+        createdAt: Date.now(),
+        completedAt: taskData.completedAt || null,
+        scheduledFor: taskData.scheduledFor || null,
+        waitingFor: taskData.waitingFor || null
+      }
+      tasks.unshift(task)
+      saveTasks()
+      updateCounts()
+      return task
+    }
+
+    function updateTask(id, updates) {
+      const idx = tasks.findIndex(t => t.id === id)
+      if (idx === -1) return
+      tasks[idx] = { ...tasks[idx], ...updates }
+      saveTasks()
+      updateCounts()
+      
+      // If we are viewing a list, re-render it
+      if (!document.getElementById('list-view').classList.contains('hidden')) {
+        renderTasks()
+      }
+    }
+
+    function deleteTask(id, event) {
+      if (event) event.stopImmediatePropagation()
+      
+      const task = tasks.find(t => t.id === id)
+      if (!task) return
+
+      // If already in trash — permanently delete
+      if (task.list === 'trash') {
+        if (!confirm('Удалить задачу навсегда?')) return
+        tasks = tasks.filter(t => t.id !== id)
+      } else {
+        // Move to trash
+        task.list = 'trash'
+        task.completedAt = null
+      }
+      
+      saveTasks()
+      updateCounts()
+      
+      if (currentList) renderTasks()
+      
+      showToast(task.list === 'trash' ? 'Задача перемещена в корзину' : 'Задача удалена навсегда', 'info')
+    }
+
+    function toggleComplete(id, event) {
+      event.stopImmediatePropagation()
+      const task = tasks.find(t => t.id === id)
+      if (!task) return
+
+      if (task.completedAt) {
+        // Uncomplete — put back to previous sensible list or next
+        task.completedAt = null
+        if (task.list === 'done') task.list = 'next'
+      } else {
+        task.completedAt = Date.now()
+        task.list = 'done'
+      }
+
+      saveTasks()
+      updateCounts()
+
+      // Animate card removal if in list view
+      const card = event.currentTarget?.closest?.('.task-card')
+      if (card && currentList !== 'done') {
+        card.style.transition = 'all 0.2s ease'
+        card.style.opacity = '0'
+        card.style.transform = 'translateX(30px)'
+        setTimeout(() => {
+          if (currentList) renderTasks()
+        }, 180)
+      } else {
+        if (currentList) renderTasks()
+      }
+
+      if (task.completedAt) {
+        showToast('Отлично! Задача выполнена', 'success')
+      }
+    }
+
+    function moveTask(id, newList, extra = {}) {
+      const task = tasks.find(t => t.id === id)
+      if (!task) return
+
+      task.list = newList
+      if (extra.scheduledFor !== undefined) task.scheduledFor = extra.scheduledFor
+      if (extra.waitingFor !== undefined) task.waitingFor = extra.waitingFor
+
+      // If moved out of done, clear completedAt
+      if (newList !== 'done' && task.completedAt) {
+        task.completedAt = null
+      }
+
+      saveTasks()
+      updateCounts()
+
+      if (currentList) renderTasks()
+      showToast(`Перемещено в «${LISTS[newList].label}»`)
+    }
+
+    function completeFromDetail() {
+      if (!currentDetailId) return
+      const task = tasks.find(t => t.id === currentDetailId)
+      if (!task) return
+
+      task.completedAt = Date.now()
+      task.list = 'done'
+      saveTasks()
+      updateCounts()
+      closeDetailModal()
+      
+      // Refresh current list if viewing
+      if (currentList) renderTasks()
+      showToast('Задача отмечена выполненной', 'success')
+    }
+
+    function deleteFromDetail() {
+      if (!currentDetailId) return
+      closeDetailModal()
+      deleteTask(currentDetailId)
+    }
+
+    function moveFromDetail() {
+      if (!currentDetailId) return
+      const task = tasks.find(t => t.id === currentDetailId)
+      if (!task) return
+
+      const modal = document.getElementById('detail-modal')
+      
+      // Replace content with move picker
+      const originalContent = modal.innerHTML
+      
+      const pickerHTML = `
+        <div onclick="event.stopImmediatePropagation()" class="bg-zinc-900 border border-zinc-700 w-full max-w-[420px] rounded-3xl shadow-2xl overflow-hidden modal p-5">
+          <div class="font-semibold mb-4 px-1">Переместить в список</div>
+          <div class="grid grid-cols-1 gap-1 text-sm">
+            ${Object.keys(LISTS).map(key => {
+              if (key === task.list) return ''
+              const cfg = LISTS[key]
+              return `
+                <div onclick="confirmMoveFromDetail('${key}')" 
+                     class="flex items-center gap-3 px-4 py-[13px] hover:bg-zinc-800 rounded-2xl cursor-pointer transition-colors">
+                  <i class="fa-solid ${cfg.icon} w-5 text-${cfg.color}-400"></i>
+                  <span>${cfg.label}</span>
+                </div>
+              `
+            }).join('')}
+          </div>
+          <button onclick="closeDetailModal(); document.getElementById('detail-modal').innerHTML = \`${originalContent.replace(/`/g, '\\`')}\`" 
+                  class="mt-4 text-sm w-full py-2 text-zinc-400 hover:text-zinc-200">Отмена</button>
+        </div>
+      `
+      modal.innerHTML = pickerHTML
+    }
+
+    function confirmMoveFromDetail(newList) {
+      moveTask(currentDetailId, newList)
+      closeDetailModal()
+    }
+
+    function moveTaskQuick(id, event) {
+      event.stopImmediatePropagation()
+      
+      const task = tasks.find(t => t.id === id)
+      if (!task) return
+
+      // Nice inline picker
+      const options = Object.keys(LISTS).filter(k => k !== task.list)
+      
+      const picker = document.createElement('div')
+      picker.className = 'fixed inset-0 bg-black/60 flex items-center justify-center z-[70] p-4'
+      picker.innerHTML = `
+        <div onclick="event.target.remove()" class="absolute inset-0"></div>
+        <div onclick="event.stopImmediatePropagation()" class="relative bg-zinc-900 border border-zinc-700 w-full max-w-[340px] rounded-3xl p-5 shadow-2xl">
+          <div class="text-sm font-medium px-1 mb-3 text-zinc-400">Переместить в</div>
+          <div class="space-y-[2px]">
+            ${options.map(listId => {
+              const cfg = LISTS[listId]
+              return `
+                <div onclick="window.__moveQuickConfirm('${id}', '${listId}', this)" 
+                     class="flex items-center gap-x-3 px-4 py-[10px] hover:bg-zinc-800 rounded-2xl cursor-pointer transition-colors">
+                  <i class="fa-solid ${cfg.icon} w-4 text-${cfg.color}-400"></i>
+                  <span class="text-sm">${cfg.label}</span>
+                </div>
+              `
+            }).join('')}
+          </div>
+          <div onclick="this.closest('.fixed').remove()" class="text-center text-xs text-zinc-400 hover:text-zinc-200 mt-4 cursor-pointer py-1">Отмена</div>
+        </div>
+      `
+      document.body.appendChild(picker)
+      
+      // Attach global helper once
+      if (!window.__moveQuickConfirm) {
+        window.__moveQuickConfirm = function(taskId, newList, el) {
+          el.closest('.fixed').remove()
+          moveTask(taskId, newList)
+        }
+      }
+    }
+
+    // ==================== WORKFLOW ====================
+    function startWorkflowFromInput() {
+      const input = document.getElementById('quick-input')
+      const title = input.value.trim()
+      if (!title) return
+
+      input.value = ''
+      openWorkflow(title)
+    }
+
+    function focusCaptureInput() {
+      // If list view is open, switch to capture
+      document.getElementById('list-view').classList.add('hidden')
+      document.getElementById('capture-view').classList.remove('hidden')
+      
+      setTimeout(() => {
+        const input = document.getElementById('quick-input')
+        input.focus()
+        input.select()
+      }, 60)
+    }
+
+    function goHome() {
+      // Reset to main capture screen
+      document.getElementById('list-view').classList.add('hidden')
+      document.getElementById('capture-view').classList.remove('hidden')
+      currentList = null
+      
+      // Clear any active workflow
+      const wfModal = document.getElementById('workflow-modal')
+      wfModal.classList.remove('flex')
+      wfModal.classList.add('hidden')
+      workflow.active = false
+      workflow.sourceTaskId = null
+
+      // Make sure main input is clean
+      const mainInput = document.getElementById('quick-input')
+      if (mainInput) mainInput.value = ''
+    }
+
+    function openWorkflow(title) {
+      const modal = document.getElementById('workflow-modal')
+
+      // Always clear the main input when starting workflow (prevents stale value bug)
+      const mainInput = document.getElementById('quick-input')
+      if (mainInput) mainInput.value = ''
+
+      // Restore clean structure in case previous "СДЕЛАТЬ ЭТО СЕЙЧАС" left it in celebration state
+      restoreWorkflowModal()
+
+      // Save original structure the first time we open workflow (to be able to restore after celebration)
+      if (!originalWorkflowModalHTML) {
+        originalWorkflowModalHTML = modal.innerHTML
+      }
+
+      // Reset workflow state for new capture
+      workflow = {
+        active: true,
+        step: 0,                    // 0 = initial "process now?" decision screen
+        data: {
+          title: title,
+          clarification: '',
+          scheduledFor: null,
+          waitingFor: null
+        },
+        sourceTaskId: workflow.sourceTaskId || null   // preserve if coming from inbox
+      }
+
+      modal.classList.remove('hidden')
+      modal.classList.add('flex')
+
+      document.getElementById('workflow-task-title').textContent = title
+      
+      renderWorkflowStep()
+      
+      // Keyboard support
+      document.addEventListener('keydown', workflowKeyHandler, { once: true })
+    }
+
+    function workflowKeyHandler(e) {
+      if (!workflow.active) return
+      
+      if (e.key === 'Escape') {
+        closeWorkflow(true)
+      }
+      if (e.key === 'Enter' && workflow.step === 1) {
+        const textarea = document.getElementById('wf-clarification')
+        if (textarea) {
+          workflow.data.clarification = textarea.value.trim()
+          workflowNext()
+        }
+      }
+    }
+
+    function closeWorkflow(putToInbox = false) {
+      restoreWorkflowModal()
+      const modal = document.getElementById('workflow-modal')
+      modal.classList.remove('flex')
+      modal.classList.add('hidden')
+      
+      if (putToInbox && workflow.data.title) {
+        // If we were processing an inbox item and cancelled, keep the original
+        if (!workflow.sourceTaskId) {
+          addTask({
+            title: workflow.data.title,
+            clarification: workflow.data.clarification,
+            list: 'inbox'
+          })
+          showToast('Задача сохранена во «Входящие»')
+        } else {
+          showToast('Обработка отменена')
+        }
+      } else if (workflow.sourceTaskId && putToInbox === false) {
+        // If user just closed the modal without choosing anything, put it back to inbox
+        const original = tasks.find(t => t.id === workflow.sourceTaskId)
+        if (original) original.list = 'inbox'
+      }
+
+      workflow.active = false
+      workflow.sourceTaskId = null
+      updateCounts()
+      if (currentList) renderTasks()
+    }
+
+    function workflowGoBack() {
+      if (workflow.step > 1) {
+        workflow.step--
+        renderWorkflowStep()
+      } else if (workflow.step === 1) {
+        // Allow going back from first question to the initial decision screen
+        workflow.step = 0
+        renderWorkflowStep()
+      }
+    }
+
+    function workflowNext() {
+      workflow.step++
+      renderWorkflowStep()
+    }
+
+    function renderWorkflowStep() {
+      const body = document.getElementById('workflow-body')
+      const progress = document.getElementById('workflow-progress')
+      const stepIndicator = document.getElementById('workflow-step-indicator')
+      const backBtn = document.getElementById('workflow-back-btn')
+
+      const step = workflow.step
+
+      // Special handling for initial decision screen (step 0)
+      if (step === 0) {
+        backBtn.disabled = true
+        progress.style.width = '0%'
+        stepIndicator.textContent = 'НОВАЯ ЗАДАЧА'
+
+        body.innerHTML = `
+          <div class="workflow-step">
+            <div class="text-3xl font-semibold tracking-tight mb-6">Что делаем с задачей?</div>
+            
+            <div class="space-y-3">
+              <button onclick="fileToInboxDirectly()" 
+                      class="w-full decision-btn flex items-center justify-between px-6 py-5 bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 rounded-3xl transition-all group">
+                <div class="flex items-center gap-x-4">
+                  <i class="fa-solid fa-inbox text-2xl text-violet-400"></i>
+                  <div class="text-left">
+                    <div class="font-semibold text-lg">Добавить во входящие</div>
+                    <div class="text-sm text-zinc-400">Без обработки прямо сейчас</div>
+                  </div>
+                </div>
+                <i class="fa-solid fa-arrow-right text-zinc-400 group-hover:text-white transition-colors"></i>
+              </button>
+
+              <button onclick="startFullProcessing()" 
+                      class="w-full decision-btn flex items-center justify-between px-6 py-5 bg-emerald-900/30 hover:bg-emerald-900/60 border border-emerald-700 rounded-3xl transition-all group">
+                <div class="flex items-center gap-x-4">
+                  <i class="fa-solid fa-play text-2xl text-emerald-400"></i>
+                  <div class="text-left">
+                    <div class="font-semibold text-lg">Обработать сейчас</div>
+                    <div class="text-sm text-emerald-300/80">Пройти полный GTD-фильтр</div>
+                  </div>
+                </div>
+                <i class="fa-solid fa-arrow-right text-emerald-400 group-hover:text-white transition-colors"></i>
+              </button>
+            </div>
+            
+            <div class="text-xs text-center text-zinc-500 mt-6">Хороший GTD-приём — быстро класть всё во входящие, а обрабатывать потом</div>
+          </div>
+        `
+        return
+      }
+
+      // Disable back button on first question only when we came from explicit "Обработать" in inbox
+      const isForcedProcessing = !!workflow.sourceTaskId
+      backBtn.disabled = (step === 1 && isForcedProcessing) || step === 0
+
+      const pct = Math.round(((step - 1) / 5) * 100)
+      progress.style.width = `${pct}%`
+      stepIndicator.textContent = `ШАГ ${step} ИЗ 6`
+
+      body.innerHTML = ''
+
+      const data = workflow.data
+
+      if (step === 1) {
+        // Что это?
+        body.innerHTML = `
+          <div class="workflow-step">
+            <div class="text-3xl font-semibold tracking-tight mb-2">Что это?</div>
+            <p class="text-zinc-400 mb-6">Опишите задачу подробнее. Какой желаемый результат?</p>
+            
+            <textarea id="wf-clarification" rows="4" 
+                      class="w-full bg-zinc-950 border border-zinc-700 focus:border-violet-400 rounded-3xl p-4 text-base outline-none"
+                      placeholder="Например: нужно закончить отчёт и отправить его до пятницы...">${data.clarification}</textarea>
+            
+            <div class="flex gap-3 mt-6">
+              <button onclick="saveClarificationAndContinue()" 
+                      class="flex-1 modern-btn py-3.5 bg-white text-zinc-900 font-semibold rounded-3xl">
+                Продолжить
+              </button>
+            </div>
+          </div>
+        `
+        setTimeout(() => document.getElementById('wf-clarification')?.focus(), 50)
+
+      } else if (step === 2) {
+        body.innerHTML = `
+          <div class="workflow-step">
+            <div class="text-3xl font-semibold tracking-tight mb-6">С этим надо что-то делать?</div>
+            
+            <div class="grid grid-cols-2 gap-4">
+              <button onclick="handleDecision(2, 'yes')" 
+                      class="decision-btn group flex flex-col items-center justify-center gap-y-3 px-5 py-8 bg-emerald-900/30 hover:bg-emerald-900/60 border border-emerald-700 rounded-3xl">
+                <i class="fa-solid fa-check text-4xl text-emerald-400"></i>
+                <div class="font-semibold">Да</div>
+              </button>
+              <button onclick="handleDecision(2, 'no')" 
+                      class="decision-btn group flex flex-col items-center justify-center gap-y-3 px-5 py-8 bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 rounded-3xl">
+                <i class="fa-solid fa-times text-4xl text-zinc-400"></i>
+                <div class="font-semibold">Нет</div>
+              </button>
+            </div>
+          </div>
+        `
+
+      } else if (step === 3) {
+        body.innerHTML = `
+          <div class="workflow-step">
+            <div class="text-3xl font-semibold tracking-tight mb-6">Это для меня?</div>
+            
+            <div class="grid grid-cols-2 gap-4">
+              <button onclick="handleDecision(3, 'yes')" 
+                      class="decision-btn group flex flex-col items-center justify-center gap-y-3 px-5 py-8 bg-emerald-900/30 hover:bg-emerald-900/60 border border-emerald-700 rounded-3xl">
+                <i class="fa-solid fa-user-check text-4xl text-emerald-400"></i>
+                <div class="font-semibold">Да, моё</div>
+              </button>
+              <button onclick="handleDecision(3, 'no')" 
+                      class="decision-btn group flex flex-col items-center justify-center gap-y-3 px-5 py-8 bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 rounded-3xl">
+                <i class="fa-solid fa-user-times text-4xl text-zinc-400"></i>
+                <div class="font-semibold">Нет</div>
+              </button>
+            </div>
+            <div class="text-xs text-zinc-400 text-center mt-6">Если это не ваша ответственность — передайте задачу</div>
+          </div>
+        `
+
+      } else if (step === 4) {
+        body.innerHTML = `
+          <div class="workflow-step">
+            <div class="text-3xl font-semibold tracking-tight mb-6">Можно сделать сейчас?</div>
+            
+            <div class="grid grid-cols-2 gap-4">
+              <button onclick="handleDecision(4, 'yes')" 
+                      class="decision-btn group flex flex-col items-center justify-center gap-y-3 px-5 py-8 bg-emerald-900/30 hover:bg-emerald-900/60 border border-emerald-700 rounded-3xl">
+                <i class="fa-solid fa-bolt text-4xl text-emerald-400"></i>
+                <div class="font-semibold">Да</div>
+              </button>
+              <button onclick="handleDecision(4, 'no')" 
+                      class="decision-btn group flex flex-col items-center justify-center gap-y-3 px-5 py-8 bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 rounded-3xl">
+                <i class="fa-solid fa-calendar text-4xl text-sky-400"></i>
+                <div class="font-semibold">Нет</div>
+              </button>
+            </div>
+          </div>
+        `
+
+      } else if (step === 5) {
+        body.innerHTML = `
+          <div class="workflow-step">
+            <div class="text-3xl font-semibold tracking-tight mb-6">Это одношаговая задача?</div>
+            
+            <div class="grid grid-cols-2 gap-4">
+              <button onclick="handleDecision(5, 'yes')" 
+                      class="decision-btn group flex flex-col items-center justify-center gap-y-3 px-5 py-8 bg-emerald-900/30 hover:bg-emerald-900/60 border border-emerald-700 rounded-3xl">
+                <i class="fa-solid fa-step-forward text-4xl text-emerald-400"></i>
+                <div class="font-semibold">Да, одно действие</div>
+              </button>
+              <button onclick="handleDecision(5, 'no')" 
+                      class="decision-btn group flex flex-col items-center justify-center gap-y-3 px-5 py-8 bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 rounded-3xl">
+                <i class="fa-solid fa-project-diagram text-4xl text-amber-400"></i>
+                <div class="font-semibold">Нет, это проект</div>
+              </button>
+            </div>
+          </div>
+        `
+
+      } else if (step === 6) {
+        body.innerHTML = `
+          <div class="workflow-step">
+            <div class="text-3xl font-semibold tracking-tight mb-6">Можно сделать за 5 минут?</div>
+            
+            <div class="space-y-3">
+              <button onclick="handleDecision(6, 'yes')" 
+                      class="w-full decision-btn flex items-center justify-center gap-x-4 px-8 py-6 bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 transition-all text-emerald-950 font-extrabold tracking-tight text-2xl rounded-3xl shadow-xl shadow-emerald-950/30">
+                <span>СДЕЛАТЬ ЭТО СЕЙЧАС</span>
+              </button>
+              
+              <button onclick="handleDecision(6, 'no')" 
+                      class="w-full decision-btn flex items-center justify-center gap-x-3 px-6 py-5 bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 rounded-3xl">
+                <i class="fa-solid fa-list-check"></i>
+                <span class="font-semibold">Нет — в «Следующие действия»</span>
+              </button>
+            </div>
+            
+            <div class="text-center text-xs text-zinc-500 mt-5">Маленькие задачи лучше делать сразу, чтобы не захламлять голову</div>
+          </div>
+        `
+      }
+    }
+
+    function saveClarificationAndContinue() {
+      const ta = document.getElementById('wf-clarification')
+      if (ta) workflow.data.clarification = ta.value.trim()
+      workflowNext()
+    }
+
+    // New first-screen handlers
+    function fileToInboxDirectly() {
+      const data = workflow.data
+
+      // If we were processing an existing inbox item, keep it there
+      if (workflow.sourceTaskId) {
+        // do nothing — it stays in inbox
+      } else {
+        addTask({
+          title: data.title,
+          clarification: data.clarification,
+          list: 'inbox'
+        })
+      }
+
+      const modal = document.getElementById('workflow-modal')
+      modal.classList.remove('flex')
+      modal.classList.add('hidden')
+      workflow.active = false
+      workflow.sourceTaskId = null
+
+      // Ensure main input is clean
+      const mainInput = document.getElementById('quick-input')
+      if (mainInput) mainInput.value = ''
+
+      showToast('Добавлено во «Входящие»')
+      updateCounts()
+      if (currentList === 'inbox') renderTasks()
+    }
+
+    function startFullProcessing() {
+      workflow.step = 1
+      renderWorkflowStep()
+    }
+
+    function handleDecision(step, choice) {
+      const data = workflow.data
+
+      if (step === 2) { // С этим надо что-то делать?
+        if (choice === 'no') {
+          // Show choice: Заметки или Мусор
+          showFinalChoice(['notes', 'trash'])
+          return
+        }
+        workflowNext()
+      }
+      else if (step === 3) { // Это для меня?
+        if (choice === 'no') {
+          fileTask('waiting')
+          return
+        }
+        workflowNext()
+      }
+      else if (step === 4) { // Можно сделать сейчас?
+        if (choice === 'no') {
+          // Show choice between calendar and someday
+          showCalendarChoice()
+          return
+        }
+        workflowNext()
+      }
+      else if (step === 5) { // Одношаговая?
+        if (choice === 'no') {
+          fileTask('projects')
+          return
+        }
+        workflowNext()
+      }
+      else if (step === 6) { // 5 минут?
+        if (choice === 'yes') {
+          doItNow()
+        } else {
+          fileTask('next')
+        }
+      }
+    }
+
+    function showFinalChoice(lists) {
+      const body = document.getElementById('workflow-body')
+      body.innerHTML = `
+        <div class="workflow-step">
+          <div class="text-3xl font-semibold tracking-tight mb-3">Куда отправить?</div>
+          <div class="text-zinc-400 mb-7">Вы решили, что с этим ничего не нужно делать прямо сейчас.</div>
+          
+          <div class="space-y-3">
+            ${lists.map(listId => {
+              const cfg = LISTS[listId]
+              const label = listId === 'notes' ? 'В Заметки' : 'В Мусор'
+              return `
+                <button onclick="fileTask('${listId}')" 
+                        class="w-full flex items-center justify-between px-6 py-4 rounded-3xl transition-all border bg-zinc-800 hover:bg-zinc-700 border-zinc-700">
+                  <div class="flex items-center gap-x-4">
+                    <i class="fa-solid ${cfg.icon} text-xl text-${cfg.color}-400"></i>
+                    <span class="font-semibold text-lg">${label}</span>
+                  </div>
+                  <i class="fa-solid fa-arrow-right text-zinc-500"></i>
+                </button>
+              `
+            }).join('')}
+          </div>
+        </div>
+      `
+    }
+
+    function showCalendarChoice() {
+      const body = document.getElementById('workflow-body')
+      body.innerHTML = `
+        <div class="workflow-step">
+          <div class="text-3xl font-semibold tracking-tight mb-2">Куда поместить?</div>
+          <div class="text-zinc-400 mb-6">Это нельзя сделать прямо сейчас.</div>
+          
+          <div class="space-y-3">
+            <div onclick="showCalendarDatePicker()" 
+                 class="cursor-pointer flex items-center gap-x-4 px-6 py-5 bg-zinc-800 hover:bg-zinc-700 border border-sky-800 rounded-3xl transition-all">
+              <div class="w-12 h-12 flex items-center justify-center bg-sky-900/70 rounded-2xl">
+                <i class="fa-solid fa-calendar text-2xl text-sky-400"></i>
+              </div>
+              <div class="flex-1">
+                <div class="font-semibold">Календарь</div>
+                <div class="text-sm text-zinc-400">Назначить конкретную дату</div>
+              </div>
+            </div>
+            
+            <div onclick="fileTask('someday')" 
+                 class="cursor-pointer flex items-center gap-x-4 px-6 py-5 bg-zinc-800 hover:bg-zinc-700 border border-slate-700 rounded-3xl transition-all">
+              <div class="w-12 h-12 flex items-center justify-center bg-slate-800 rounded-2xl">
+                <i class="fa-solid fa-infinity text-2xl text-slate-400"></i>
+              </div>
+              <div class="flex-1">
+                <div class="font-semibold">Когда-нибудь / Может быть</div>
+                <div class="text-sm text-zinc-400">Вернусь к этому позже</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `
+    }
+
+    function showCalendarDatePicker() {
+      const body = document.getElementById('workflow-body')
+      const today = new Date().toISOString().split('T')[0]
+      
+      body.innerHTML = `
+        <div class="workflow-step">
+          <div class="text-3xl font-semibold tracking-tight mb-2">На какую дату?</div>
+          <p class="text-zinc-400 mb-6">Когда планируете заняться этой задачей?</p>
+          
+          <input type="date" id="wf-date" value="${today}" 
+                 class="w-full bg-zinc-950 border border-zinc-700 focus:border-sky-400 text-xl rounded-3xl px-5 py-4 outline-none">
+          
+          <div class="flex gap-3 mt-6">
+            <button onclick="fileTask('calendar', { scheduledFor: document.getElementById('wf-date').value })" 
+                    class="flex-1 py-4 bg-sky-500 hover:bg-sky-400 active:bg-sky-600 transition-colors font-semibold text-sky-950 rounded-3xl">
+              Сохранить в Календарь
+            </button>
+          </div>
+          <button onclick="fileTask('someday')" class="w-full mt-3 text-sm text-zinc-400 hover:text-zinc-200 py-1">Или отложить на «Когда-нибудь»</button>
+        </div>
+      `
+    }
+
+    function fileTask(list, extra = {}) {
+      const data = workflow.data
+      
+      // If we came from inbox processing, remove the old inbox item
+      if (workflow.sourceTaskId) {
+        tasks = tasks.filter(t => t.id !== workflow.sourceTaskId)
+      }
+
+      const newTask = addTask({
+        title: data.title,
+        clarification: data.clarification,
+        list: list,
+        scheduledFor: extra.scheduledFor || data.scheduledFor,
+        waitingFor: extra.waitingFor || data.waitingFor
+      })
+
+      // Close workflow
+      const modal = document.getElementById('workflow-modal')
+      modal.classList.remove('flex')
+      modal.classList.add('hidden')
+      workflow.active = false
+      workflow.sourceTaskId = null
+
+      // Show success feedback
+      showSuccessToast(list, newTask)
+      updateCounts()
+      
+      if (currentList) renderTasks()
+    }
+
+    function doItNow() {
+      const data = workflow.data
+      const modal = document.getElementById('workflow-modal')
+      
+      // If we came from inbox processing, remove the old inbox item
+      if (workflow.sourceTaskId) {
+        tasks = tasks.filter(t => t.id !== workflow.sourceTaskId)
+      }
+
+      // Create completed task
+      const task = addTask({
+        title: data.title,
+        clarification: data.clarification,
+        list: 'done',
+        completedAt: Date.now()
+      })
+
+      // Beautiful celebration inside the modal
+      modal.innerHTML = `
+        <div class="bg-zinc-900 border border-emerald-700 w-full max-w-[560px] rounded-3xl overflow-hidden modal text-center">
+          <div class="px-8 pt-9 pb-8">
+            <div class="mx-auto w-20 h-20 bg-emerald-500/10 rounded-full flex items-center justify-center mb-6">
+              <i class="fa-solid fa-check-double text-emerald-400 text-5xl"></i>
+            </div>
+            
+            <div class="text-4xl font-semibold tracking-tight mb-2 text-emerald-300">Отлично!</div>
+            <div class="text-xl mb-1">Вы только что сделали это.</div>
+            <div class="text-emerald-300/70">Задача завершена за пару минут.</div>
+            
+            <div class="my-8 text-sm border-y border-zinc-700 py-4 text-left px-2">
+              <div class="text-emerald-400 font-medium mb-px">Сделано:</div>
+              <div class="font-medium">${data.title}</div>
+            </div>
+            
+            <div class="flex gap-3">
+              <button onclick="closeWorkflowAndRefresh()" 
+                      class="flex-1 py-4 bg-zinc-800 hover:bg-zinc-700 rounded-3xl font-semibold transition-colors">
+                Вернуться к списку
+              </button>
+              <button onclick="startAnotherTask()" 
+                      class="flex-1 py-4 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-3xl transition-colors">
+                Обработать ещё одну
+              </button>
+            </div>
+          </div>
+        </div>
+      `
+
+      // Launch confetti
+      launchConfetti()
+      updateCounts()
+    }
+
+    function closeWorkflowAndRefresh() {
+      restoreWorkflowModal()
+      document.getElementById('workflow-modal').classList.add('hidden')
+      workflow.active = false
+      workflow.sourceTaskId = null
+      updateCounts()
+      if (currentList) renderTasks()
+    }
+
+    function startAnotherTask() {
+      restoreWorkflowModal()
+      document.getElementById('workflow-modal').classList.add('hidden')
+      workflow.active = false
+      workflow.sourceTaskId = null
+      focusCaptureInput()
+    }
+
+    function restoreWorkflowModal() {
+      const modal = document.getElementById('workflow-modal')
+      if (originalWorkflowModalHTML && modal) {
+        modal.innerHTML = originalWorkflowModalHTML
+      }
+    }
+
+    function showSuccessToast(list, task) {
+      const cfg = LISTS[list]
+      const msg = list === 'done' ? 
+        'Задача мгновенно выполнена!' : 
+        `Задача добавлена в «${cfg.label}»`
+
+      showToast(msg, 'success')
+
+      // If user is viewing the list we just added to, refresh it
+      if (currentList === list) {
+        setTimeout(() => renderTasks(), 120)
+      }
+    }
+
+    // ==================== DETAIL MODAL ====================
+    function openTaskDetail(id) {
+      currentDetailId = id
+      const task = tasks.find(t => t.id === id)
+      if (!task) return
+
+      const modal = document.getElementById('detail-modal')
+      modal.classList.remove('hidden')
+      modal.classList.add('flex')
+
+      // Fill fields
+      document.getElementById('detail-title').value = task.title
+      document.getElementById('detail-clarification').value = task.clarification || ''
+      document.getElementById('detail-created').textContent = formatFullDate(task.createdAt)
+
+      const badge = document.getElementById('detail-list-badge')
+      const cfg = LISTS[task.list]
+      badge.innerHTML = `<i class="fa-solid ${cfg.icon} mr-1.5"></i> ${cfg.label}`
+      badge.className = `px-3.5 py-1 text-xs font-medium rounded-2xl bg-${cfg.color}-900/60 text-${cfg.color}-300 flex items-center`
+
+      // Extra fields (scheduled / waiting)
+      const extra = document.getElementById('detail-extra-fields')
+      extra.innerHTML = ''
+
+      if (task.list === 'calendar' || task.scheduledFor) {
+        extra.innerHTML += `
+          <div>
+            <label class="text-xs text-zinc-400 block mb-1.5 px-1">ДАТА В КАЛЕНДАРЕ</label>
+            <input type="date" id="detail-scheduled" value="${task.scheduledFor || ''}" 
+                   class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl px-4 py-2.5 text-sm outline-none">
+          </div>
+        `
+      }
+      
+      if (task.list === 'waiting' || task.waitingFor) {
+        extra.innerHTML += `
+          <div>
+            <label class="text-xs text-zinc-400 block mb-1.5 px-1">ЖДУ ОТ / ЧЕГО</label>
+            <input type="text" id="detail-waiting" value="${task.waitingFor || ''}" placeholder="Иван, банк, ответ..." 
+                   class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl px-4 py-2.5 text-sm outline-none">
+          </div>
+        `
+      }
+
+      // Save on blur / change
+      setTimeout(() => {
+        const titleInput = document.getElementById('detail-title')
+        const clarInput = document.getElementById('detail-clarification')
+        const schedInput = document.getElementById('detail-scheduled')
+        const waitInput = document.getElementById('detail-waiting')
+
+        const saveUpdates = () => {
+          const updates = {
+            title: titleInput.value.trim() || task.title,
+            clarification: clarInput.value.trim()
+          }
+          if (schedInput) updates.scheduledFor = schedInput.value || null
+          if (waitInput) updates.waitingFor = waitInput.value.trim() || null
+
+          updateTask(currentDetailId, updates)
+        }
+
+        titleInput.onblur = saveUpdates
+        clarInput.onblur = saveUpdates
+        if (schedInput) schedInput.onchange = saveUpdates
+        if (waitInput) waitInput.onblur = saveUpdates
+      }, 30)
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('detail-modal')
+      modal.classList.remove('flex')
+      modal.classList.add('hidden')
+      currentDetailId = null
+
+      // Refresh list if open
+      if (currentList) renderTasks()
+    }
+
+    // ==================== QUICK ACTIONS ====================
+    function quickAddToInbox() {
+      const input = document.getElementById('quick-input')
+      const title = input.value.trim() || 'Новая задача'
+      input.value = ''
+
+      addTask({ title, list: 'inbox' })
+      updateCounts()
+
+      // Small animation hint
+      const inboxBadge = document.getElementById('count-inbox')
+      if (inboxBadge) {
+        inboxBadge.style.transition = 'none'
+        inboxBadge.style.transform = 'scale(1.6)'
+        setTimeout(() => {
+          inboxBadge.style.transition = 'transform 0.3s ease'
+          inboxBadge.style.transform = 'scale(1)'
+        }, 10)
+      }
+
+      showToast('Добавлено во «Входящие»')
+      
+      // Optionally open inbox list
+      setTimeout(() => {
+        if (confirm('Открыть список «Входящие» для просмотра?')) {
+          showList('inbox')
+        }
+      }, 800)
+    }
+
+    function processInboxTask(id, event) {
+      event.stopImmediatePropagation()
+      const task = tasks.find(t => t.id === id)
+      if (!task) return
+
+      // Remove from inbox visually first (find the card)
+      const card = event.target.closest('.task-card')
+      if (card) card.style.display = 'none'
+
+      // Start workflow with existing task data
+      document.getElementById('list-view').classList.add('hidden')
+      document.getElementById('capture-view').classList.remove('hidden')
+
+      // Launch workflow using the existing task title + clarification
+      // When coming from "Обработать" in inbox — jump straight into the questions (skip inbox choice)
+      workflow = {
+        active: true,
+        step: 1,
+        data: {
+          title: task.title,
+          clarification: task.clarification || '',
+          scheduledFor: task.scheduledFor,
+          waitingFor: task.waitingFor
+        },
+        sourceTaskId: id   // remember to delete old one on finish
+      }
+
+      const modal = document.getElementById('workflow-modal')
+
+      // Save original structure if not yet saved
+      if (!originalWorkflowModalHTML) {
+        originalWorkflowModalHTML = modal.innerHTML
+      }
+
+      modal.classList.remove('hidden')
+      modal.classList.add('flex')
+
+      document.getElementById('workflow-task-title').textContent = task.title
+      renderWorkflowStep()
+
+      document.addEventListener('keydown', workflowKeyHandler, { once: true })
+    }
+
+    function emptyTrash() {
+      if (!confirm('Очистить корзину? Все задачи будут удалены навсегда.')) return
+      tasks = tasks.filter(t => t.list !== 'trash')
+      saveTasks()
+      updateCounts()
+      renderTasks()
+      showToast('Корзина очищена')
+    }
+
+    function clearDone() {
+      if (!confirm('Удалить все выполненные задачи?')) return
+      tasks = tasks.filter(t => !t.completedAt)
+      saveTasks()
+      updateCounts()
+      renderTasks()
+      showToast('Выполненные задачи удалены')
+    }
+
+    // ==================== TOAST & CELEBRATION ====================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container')
+      
+      const colors = {
+        success: 'bg-emerald-600',
+        info: 'bg-zinc-700',
+        warning: 'bg-amber-600'
+      }
+      
+      const icon = {
+        success: 'fa-check-circle',
+        info: 'fa-info-circle',
+        warning: 'fa-exclamation-circle'
+      }[type]
+
+      const toast = document.createElement('div')
+      toast.className = `toast flex items-center gap-x-3 px-5 py-3.5 ${colors[type]} text-white rounded-3xl shadow-xl max-w-xs`
+      toast.innerHTML = `
+        <i class="fa-solid ${icon}"></i>
+        <span class="font-medium">${message}</span>
+      `
+      
+      container.appendChild(toast)
+      
+      setTimeout(() => {
+        toast.style.transition = 'all 0.25s ease'
+        toast.style.opacity = '0'
+        setTimeout(() => toast.remove(), 180)
+      }, 2800)
+    }
+
+    function launchConfetti() {
+      const colors = ['#a78bfa', '#34d399', '#f59e0b', '#60a5fa']
+      const container = document.body
+      
+      for (let i = 0; i < 42; i++) {
+        const piece = document.createElement('div')
+        piece.className = 'confetti'
+        piece.style.left = Math.random() * 100 + 'vw'
+        piece.style.top = '-10px'
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)]
+        piece.style.transform = `rotate(${Math.random() * 90 - 45}deg)`
+        piece.style.animationDelay = (Math.random() * -0.6) + 's'
+        piece.style.opacity = Math.random() * 0.7 + 0.5
+        
+        container.appendChild(piece)
+        
+        setTimeout(() => {
+          piece.remove()
+        }, 1700)
+      }
+    }
+
+    // ==================== INIT ====================
+    function setTodayDate() {
+      const el = document.getElementById('today-date')
+      const d = new Date()
+      el.textContent = d.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' })
+    }
+
+    function initKeyboardShortcuts() {
+      document.addEventListener('keydown', (e) => {
+        // "/" focuses capture input from anywhere
+        if (e.key === '/' && document.activeElement.tagName === 'BODY') {
+          e.preventDefault()
+          focusCaptureInput()
+        }
+        
+        // "n" for new task
+        if (e.key.toLowerCase() === 'n' && document.activeElement.tagName === 'BODY') {
+          e.preventDefault()
+          focusCaptureInput()
+        }
+      })
+
+      // Make sure quick input also works from list view by pressing n or /
+      // (already handled above)
+    }
+
+    function initNavHighlight() {
+      // Already handled inside showList
+    }
+
+    function init() {
+      loadTasks()
+      updateCounts()
+      setTodayDate()
+      initKeyboardShortcuts()
+      initNavHighlight()
+
+      // Show capture view by default
+      document.getElementById('capture-view').classList.remove('hidden')
+
+      // Pre-save the clean workflow modal HTML and ensure input is empty
+      const modalEl = document.getElementById('workflow-modal')
+      if (modalEl) originalWorkflowModalHTML = modalEl.innerHTML
+
+      const mainInput = document.getElementById('quick-input')
+      if (mainInput) mainInput.value = ''
+
+      // Optional: auto-focus big input on desktop
+      if (window.innerWidth > 768) {
+        setTimeout(() => {
+          const input = document.getElementById('quick-input')
+          // Don't steal focus aggressively
+        }, 700)
+      }
+
+      // Easter egg: click logo to clear filters and go home
+      const logo = document.querySelector('.fa-infinity')
+      if (logo) {
+        logo.parentElement.onclick = () => {
+          document.getElementById('list-view').classList.add('hidden')
+          document.getElementById('capture-view').classList.remove('hidden')
+          currentList = null
+        }
+      }
+
+      // Welcome toast for first time users
+      const hasVisited = localStorage.getItem('gtd_visited')
+      if (!hasVisited) {
+        setTimeout(() => {
+          showToast('Добро пожаловать в GTD Planner', 'info')
+          localStorage.setItem('gtd_visited', '1')
+        }, 1400)
+      }
+
+      // Make sure counts are correct after everything
+      setTimeout(updateCounts, 120)
+
+      // Expose a couple of helpers to console for power users
+      window.GTD = { tasks, showList, addTask }
+      console.log('%c[GTD Planner] Готово. Доступны: window.GTD', 'color:#3f3f46')
+    }
+
+    // Boot app
+    window.onload = init
+  </script>
+</body>
+</html>
